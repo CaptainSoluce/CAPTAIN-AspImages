@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTAIN-AspImages : enregistrer toutes les images d’une page web</title>
+<meta name="description" content="Enregistre toutes les images d’une page web, l’une après l’autre, depuis le navigateur.">
+<link rel="canonical" href="https://www.captainsoluce.fr/captain-aspimages">
+<style>
+:where(*,*::before,*::after){box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent}
+:where(body){font-family:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5;color:#212529}
+:where(button,input,select,textarea){font:inherit}
+:where(p){margin:0 0 16px}
+:where(.btn){display:inline-block;padding:7.2px 21.6px;border:1px solid transparent;border-radius:10px;cursor:pointer;text-decoration:none;color:inherit;background:none}
+:where(.btn-primary){background:#da2525;border-color:#da2525;color:#fff}
+:where(.btn-secondary){background:#001a39;border-color:#001a39;color:#fff}
+:where(.btn-outline-secondary){border-color:#001a39;color:#001a39}
+:where(.btn-sm){padding:4px 10px;font-size:14px}
+:where(.form-control,.form-select){display:block;width:100%;padding:6px 12px;border:0;border-radius:6.4px;background:#f0f0f0;color:#212529;font-size:16px}
+:where(.form-range){width:100%}
+#outil{display:flow-root;text-align:center}
+</style>
+</head>
+<body>
+<div id="outil">
+<style>
+.dli{max-width:760px;margin:0 auto;padding:24px 0;color:#212529;font-size:16px;line-height:1.55}
+.dli *,.dli *::before,.dli *::after{box-sizing:border-box}
+.dli-title{font-size:1.7rem;line-height:1.2;margin:0 0 8px;font-weight:700}
+.dli-sub{color:#5d6b78;margin:0 0 24px}
+.dli-steps{list-style:none;margin:0;padding:0;counter-reset:dli}
+.dli-step{counter-increment:dli;position:relative;background:#fff;border:1px solid #d3d9df;border-radius:6px;padding:18px 18px 18px 60px;margin:0 0 12px}
+.dli-step::before{content:counter(dli);position:absolute;left:18px;top:18px;width:28px;height:28px;border-radius:50%;background:var(--bs-primary,#00707a);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+.dli-step p{margin:0 0 10px}
+.dli-mute{color:#5d6b78;font-size:.92rem}
+.dli-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dli-row .form-control{flex:1;min-width:220px}
+.dli-code{width:100%;height:140px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+</style><div class="dli" id="dli">
+  <div class="dli-title">Enregistrer toutes les images d’une page</div>
+  <p class="dli-sub">Comme un clic droit « Enregistrer l’image sous… », mais pour toutes les images de la page, l’une après l’autre.</p>
+
+  <ol class="dli-steps">
+    <li class="dli-step">
+      <p><strong>Ouvrir la page</strong></p>
+      <div class="dli-row">
+        <input type="url" class="form-control" id="dli-url" value="https://www.pexels.com/fr-fr/" aria-label="Adresse de la page"/>
+        <button type="button" class="btn btn-primary" id="dli-open">Ouvrir dans un nouvel onglet</button>
+      </div>
+    </li>
+    <li class="dli-step">
+      <p><strong>Lancer le script sur cette page</strong></p>
+      <p><strong>Méthode rapide :</strong> faites glisser ce bouton dans votre barre de favoris, puis cliquez dessus une fois sur la page ouverte.</p>
+      <p><a class="btn btn-secondary" id="dli-bm" href="#">⬇ Images</a></p>
+      <p><strong>Ou, sans favori :</strong> sur la page ouverte, appuyez sur F12, ouvrez l’onglet « Console », collez le script ci-dessous et validez avec Entrée.</p>
+      <textarea class="form-control dli-code" id="dli-code" readonly="" aria-label="Script"></textarea>
+      <div class="dli-row" style="margin-top:8px"><button type="button" class="btn btn-secondary" id="dli-copy">Copier le script</button></div>
+      <p class="dli-mute" style="margin-top:10px">Si le navigateur demande de taper « allow pasting » avant de coller, faites-le.</p>
+    </li>
+    <li class="dli-step">
+      <p><strong>Autoriser et patienter</strong></p>
+      <p>Confirmez le nombre d’images détectées. À la première série, le navigateur peut demander d’autoriser les téléchargements multiples : acceptez. Les images arrivent dans votre dossier de téléchargements, avec leur nom d’origine.</p>
+      <p><strong>Attention :</strong> une fois lancé, le téléchargement ne peut plus être arrêté (seule la fermeture de l’onglet l’interrompt). Vérifiez bien le nombre d’images avant de confirmer.</p>
+    </li>
+  </ol>
+</div><script>
+(function () {
+  var root = document.getElementById("dli");
+  if (!root || root._dliReady) return;
+  root._dliReady = true;
+  var $ = function (id) { return document.getElementById(id); };
+
+  async function grab() {
+    var abs = function (u) { try { return new URL(u, document.baseURI).href; } catch (e) { return null; } };
+    var set = new Set();
+    var add = function (u) { u = u && abs(u.trim()); if (u && /^https?:/.test(u)) set.add(u); };
+    var best = function (s) {
+      var b, w = -1;
+      (s || "").split(/,\s+/).forEach(function (p) {
+        var q = p.trim().split(/\s+/), n = parseFloat(q[1]) || 1;
+        if (q[0] && n > w) { w = n; b = q[0]; }
+      });
+      return b;
+    };
+    document.querySelectorAll("img,source,input[type=image]").forEach(function (e) {
+      add(e.currentSrc);
+      ["src", "data-src", "data-lazy-src", "data-original"].forEach(function (a) { add(e.getAttribute(a)); });
+      add(best(e.getAttribute("srcset"))); add(best(e.getAttribute("data-srcset")));
+    });
+    document.querySelectorAll("*").forEach(function (e) {
+      var bg = getComputedStyle(e).backgroundImage;
+      if (bg && bg !== "none") { for (const m of bg.matchAll(/url\(["']?(.*?)["']?\)/g)) add(m[1]); }
+    });
+    var urls = Array.from(set);
+    if (!urls.length) return alert("Aucune image trouvée sur cette page.");
+    if (!confirm(urls.length + " images trouvées.\nUne fois lancé, le téléchargement ne peut plus être arrêté (sauf en fermant l’onglet).\nLes enregistrer une par une ?")) return;
+    var used = new Set(), ok = 0, c = 0, failed = [];
+    for (const u of urls) {
+      try {
+        var r = await fetch(u);
+        if (!r.ok) throw new Error(r.status);
+        var b = await r.blob();
+        var n = "image";
+        try { n = decodeURIComponent(new URL(u).pathname.split("/").pop() || "image"); } catch (e) {}
+        n = n.replace(/[\\/:*?"\x3c\x3e|]/g, "_");
+        if (!/\.\w{2,5}$/.test(n)) n += "." + (b.type.split("/")[1] || "bin").split("+")[0];
+        while (used.has(n)) n = (++c) + "-" + n;
+        used.add(n);
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(b); a.download = n;
+        document.body.append(a); a.click(); a.remove();
+        ok++;
+        await new Promise(function (res) { setTimeout(res, 350); });
+      } catch (e) { failed.push(u); }
+    }
+    if (failed.length) console.warn("Images non téléchargées :", failed);
+    alert(ok + " / " + urls.length + " images enregistrées." + (failed.length ? " Les échecs sont listés dans la console." : ""));
+  }
+
+  var src = "(" + grab + ")()";
+  $("dli-code").value = src;
+
+  var bm = $("dli-bm");
+  bm.href = "javascript:void" + encodeURIComponent(src);
+  bm.addEventListener("click", function (e) {
+    e.preventDefault();
+    alert("Faites glisser ce bouton dans votre barre de favoris, puis cliquez dessus sur la page des images.");
+  });
+
+  $("dli-open").addEventListener("click", function () {
+    var u = $("dli-url").value.trim();
+    if (!u) return;
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    window.open(u, "_blank");
+  });
+
+  $("dli-copy").addEventListener("click", async function () {
+    var t = $("dli-code"), btn = this;
+    try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand("copy"); }
+    btn.textContent = "Script copié ✓";
+  });
+})();
+</script>
+</div>
+<script>
+// Dans le site : pas de barre de défilement, et la page reçoit la hauteur de l'outil
+(function(){
+  if(window.parent===window)return;
+  document.documentElement.style.overflow='hidden';
+  var outil=document.getElementById('outil'),derniere=0;
+  function envoyer(){
+    var h=Math.ceil(outil.getBoundingClientRect().height);
+    if(h===derniere)return;
+    derniere=h;
+    window.parent.postMessage({type:'captain:hauteur',hauteur:h},'*');
+  }
+  new ResizeObserver(envoyer).observe(outil);
+  envoyer();
+})();
+</script>
+</body>
+</html>
